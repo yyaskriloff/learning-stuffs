@@ -1106,15 +1106,158 @@ Directory: `phase-5/exit/`
 
 ---
 
-## Phase 6 — Interview simulation
+## Phase 6 — Go concurrency
+
+**Goal:** write correct concurrent Go and explain races, ownership, synchronization, and cancellation.
+
+Do not advance past 6.4 until you can diagnose a data race with the race detector and fix it without removing the concurrency. Prefer ownership and channels when they fit; use mutexes when shared mutable state is the clearer design.
+
+### 6.1 — Goroutines and WaitGroup
+
+Directory: `phase-6/6-1-goroutines/`
+
+**Lab** `a-fan-out`**:** Implement a function that starts one goroutine per input item, aggregates results, and returns only after every goroutine has finished.
+
+- [ ] Use `sync.WaitGroup` correctly (`Add` before `go`, `Done` in a `defer`).
+- [ ] Return the aggregated result without races.
+- [ ] Explain in `notes.md` what happens if `Wait` runs before every `Add`, and if `Done` is omitted.
+
+**Lab** `b-leak-check`**:** The instructor provides a buggy version that leaves a goroutine blocked forever. Fix it so the function returns and no goroutine is left waiting on a channel or mutex that nobody will signal.
+
+**Required edge cases:** empty input, one item, many items, a worker that panics (decide the contract and document it).
+
+**Assessed by:** Implementation, Edge cases, Reasoning.
+
+**Pass criteria:** provided tests pass with `-race`, and `notes.md` explains why the WaitGroup accounting is correct.
+
+**If it fails:** draw a timeline of Add/Done/Wait for the failing case, then retry on a smaller input set.
+
+### 6.2 — Channels
+
+Directory: `phase-6/6-2-channels/`
+
+**Lab** `a-producer-consumer`**:** Implement a producer that sends values on a channel and a consumer that reads until the channel is closed.
+
+- [ ] Close the channel from the sender side only.
+- [ ] Range over the channel in the consumer.
+- [ ] Document in `notes.md` the difference between unbuffered and buffered channels for this design.
+
+**Lab** `b-close-contract`**:** Implement a function that merges values from several input channels into one output channel, closes the output when all inputs are drained, and never closes an input channel it does not own.
+
+**Required edge cases:** no inputs, one empty input, inputs that close at different times, a full buffer when the consumer is slow.
+
+**Assessed by:** Implementation, Edge cases, Reasoning.
+
+**Pass criteria:** provided tests pass with `-race`, including a check that the output closes exactly once, and `notes.md` states who owns each channel's close.
+
+**If it fails:** list every send, receive, and close for the failing case and mark which goroutine performs it, then retry.
+
+### 6.3 — Select, timeouts, and cancellation signals
+
+Directory: `phase-6/6-3-select/`
+
+**Lab** `a-timeout`**:** Implement a function that waits for a result on a channel or returns a timeout error if the deadline passes first, using `select`.
+
+**Lab** `b-nonblocking`**:** Implement a try-send / try-receive helper that never blocks, using a `select` with a `default` case. Document when that pattern is appropriate and when it hides a design bug.
+
+**Required edge cases:** result arrives before the timeout, timeout fires with no result, both ready at once (explain which `select` case may run), closed channel receive.
+
+**Assessed by:** Implementation, Edge cases, Reasoning.
+
+**Pass criteria:** provided tests pass, and `notes.md` explains that a `select` among ready cases chooses pseudo-randomly.
+
+**If it fails:** write the four `select` cases as a decision table (ready / not ready) for the failing test, then retry.
+
+### 6.4 — Mutexes and the race detector
+
+Directory: `phase-6/6-4-mutexes/`
+
+**Lab** `a-safe-counter`**:** Implement a thread-safe counter with `Inc`, `Add`, and `Value` using `sync.Mutex` (or `sync.RWMutex` if you justify it).
+
+**Lab** `b-race-hunt`**:** The instructor provides a map or slice shared across goroutines that fails under `go test -race`. Fix the race without serializing the entire program into a single goroutine. Explain the race in `notes.md`: which memory location, which goroutines, and which happened-before edge was missing.
+
+**Required edge cases:** concurrent readers and writers, unlock on every return path (including errors), deferred unlock ordering with other defers.
+
+**Assessed by:** Implementation, Edge cases, Reasoning.
+
+**Pass criteria:** `go test -race` passes, and the race explanation scores at least 3/4 on the reasoning rubric criteria that apply (what is shared, why it raced, how the fix establishes happens-before).
+
+**If it fails:** run with `-race` and copy the report into `notes.md`, then identify the conflicting accesses before changing code.
+
+### 6.5 — Context
+
+Directory: `phase-6/6-5-context/`
+
+**Lab** `a-cancel-workers`**:** Start several workers that loop until a `context.Context` is canceled. The parent cancels after a condition or deadline; every worker exits, and the function returns without leaking goroutines.
+
+**Lab** `b-deadline`**:** Implement a function that respects `context.WithTimeout` / `WithDeadline`, returns `context.DeadlineExceeded` or `context.Canceled` appropriately, and does not ignore a canceled context after a slow operation finishes.
+
+**Required edge cases:** already-canceled context at entry, cancel before any worker starts, cancel after partial progress, parent cancel versus timeout.
+
+**Assessed by:** Implementation, Edge cases, Reasoning.
+
+**Pass criteria:** provided tests pass with `-race`, including a leak check, and `notes.md` explains why context values are for request-scoped data and not for optional function parameters in general APIs.
+
+**If it fails:** add logging of `ctx.Err()` at each wait point, fix the missed exit path, then retry.
+
+### 6.6 — Concurrent patterns
+
+Directory: `phase-6/6-6-patterns/`
+
+**Lab** `a-pipeline`**:** Build a three-stage pipeline (generate → transform → collect) connected by channels. Each stage exits when its input closes, and the final stage closes the output it owns.
+
+**Lab** `b-worker-pool`**:** Implement a fixed-size worker pool that processes jobs from a channel and sends results to another. Shut down cleanly when the job channel closes. Document how you chose the pool size relative to the workload.
+
+**Required edge cases:** zero workers (decide and document the contract), more jobs than workers, a job that fails (error handling contract), early cancel via context if you include it.
+
+**Assessed by:** Implementation, Edge cases, Complexity, Reasoning.
+
+**Pass criteria:** provided tests pass with `-race`, and `notes.md` states time complexity in terms of jobs and workers plus the synchronization cost you are relying on.
+
+**If it fails:** reduce to two workers and three jobs, trace channel ownership on paper, then retry.
+
+### 6.7 — Concurrent interview problems
+
+Directory: `phase-6/6-7-interview-problems/`
+
+**Lab** `a-problems`**:** Solve the instructor-provided set, which includes at least:
+
+- [ ] Merge N sorted input channels into one ordered output (or document a correct unordered merge if the contract allows it).
+- [ ] A rate limiter or token bucket usable from multiple goroutines.
+- [ ] Bounded parallel map: run at most K goroutines over a slice, preserve result order or document why not.
+- [ ] A thread-safe structure of your choice (cache, queue, or set) with clear ownership rules.
+
+**Required edge cases:** N = 0 or N = 1, K = 1, burst traffic on the limiter, shutdown with in-flight work.
+
+**Assessed by:** Implementation, Edge cases, Algorithm correctness, Complexity, Reasoning.
+
+**Pass criteria:** all four problems pass their tests with `-race`, and each has a short complexity and ownership note in `notes.md`.
+
+**If it fails:** log the failure category in `mistakes.md` (algorithm, Go, debugging, or reasoning), redo the matching earlier lesson in this phase, then retry with a new variation.
+
+### Phase 6 exit assessment
+
+Directory: `phase-6/exit/`
+
+- [ ] Fix an instructor-supplied concurrent program that fails `go test -race`, and explain the race.
+- [ ] Implement one unseen channel-based design (pipeline, fan-in, or worker pool) that shuts down cleanly.
+- [ ] Implement one unseen shared-state design protected by a mutex (or explain why channels are the better fit and implement that instead).
+- [ ] Use `context.Context` to cancel in-flight work in one of the above, with no goroutine leaks.
+- [ ] Retention: re-solve one Phase 5 lab from an empty directory.
+
+**If it fails:** repeat the lesson for the missed area, then retake that item with a new problem.
+
+---
+
+## Phase 7 — Interview simulation
 
 **Goal:** consistently solve representative problems on your own under interview conditions.
 
 Every task in this phase is scored with the interview rubric unless it says otherwise. No references are allowed except the problem statement and Go's standard library documentation.
 
-### 6.1 — Rubric calibration
+### 7.1 — Rubric calibration
 
-Directory: `phase-6/6-1-calibration/`
+Directory: `phase-7/7-1-calibration/`
 
 **Lab** `a-self-score`**:**
 
@@ -1127,9 +1270,9 @@ Directory: `phase-6/6-1-calibration/`
 
 **If it fails:** discuss each category where you differed, then score a third solution.
 
-### 6.2 — Verbal walkthrough
+### 7.2 — Verbal walkthrough
 
-Directory: `phase-6/6-2-verbal/`
+Directory: `phase-7/7-2-verbal/`
 
 **Lab** `a-walkthrough`**:** For three unseen problems, work through the before-coding checklist out loud or as a written transcript before writing code:
 
@@ -1144,9 +1287,9 @@ Directory: `phase-6/6-2-verbal/`
 
 **If it fails:** practice the checklist on two problems you have already solved, then retry with new problems.
 
-### 6.3 — Timed easy problems
+### 7.3 — Timed easy problems
 
-Directory: `phase-6/6-3-timed-easy/`
+Directory: `phase-7/7-3-timed-easy/`
 
 **Lab** `a-easy`**:**
 
@@ -1158,9 +1301,9 @@ Directory: `phase-6/6-3-timed-easy/`
 
 **If it fails:** log the cause in `mistakes.md`, do the remediation for that topic's lesson, and retry with new problems.
 
-### 6.4 — Timed medium problems
+### 7.4 — Timed medium problems
 
-Directory: `phase-6/6-4-timed-medium/`
+Directory: `phase-7/7-4-timed-medium/`
 
 **Lab** `a-medium`**:**
 
@@ -1172,11 +1315,11 @@ Directory: `phase-6/6-4-timed-medium/`
 
 **If it fails:** log each failure in `mistakes.md`, repeat the lesson for its pattern, and retry with new problems.
 
-### 6.5 — Follow-up questions
+### 7.5 — Follow-up questions
 
-Directory: `phase-6/6-5-follow-ups/`
+Directory: `phase-7/7-5-follow-ups/`
 
-**Lab** `a-follow-ups`**:** After each of four solved problems, the instructor asks a follow-up: a larger input, a streaming input, less memory, or a changed constraint.
+**Lab** `a-follow-ups`**:** After each of four solved problems, the instructor asks a follow-up: a larger input, a streaming input, less memory, concurrency, or a changed constraint.
 
 - [ ] Adapt the solution, or describe a correct alternative with its complexity.
 - [ ] Say plainly when you would describe a solution rather than code it fully.
@@ -1187,26 +1330,27 @@ Directory: `phase-6/6-5-follow-ups/`
 
 **If it fails:** for each miss, write the alternative after the session and revisit the lesson that covers it.
 
-### 6.6 — Go without references
+### 7.6 — Go without references
 
-Directory: `phase-6/6-6-go-fluency/`
+Directory: `phase-7/7-6-go-fluency/`
 
-**Lab** `a-from-memory`**:** In 15 minutes, with no documentation, implement the following so the instructor-provided tests pass:
+**Lab** `a-from-memory`**:** In 20 minutes, with no documentation, implement the following so the instructor-provided tests pass:
 
 - [ ] A `container/heap` implementation and its use.
 - [ ] A sort with a custom multi-key comparator.
 - [ ] BFS on a grid.
 - [ ] A struct with methods, and a map of slices.
+- [ ] A small concurrent helper: WaitGroup fan-out, or a `select` with timeout, or a mutex-protected counter.
 
 **Assessed by:** Implementation.
 
-**Pass criteria:** the code compiles on the first or second attempt and the provided tests pass.
+**Pass criteria:** the code compiles on the first or second attempt and the provided tests pass, including `-race` for the concurrent helper.
 
 **If it fails:** list every syntax gap in `mistakes.md`, drill each one for five minutes, and retry the next day.
 
-### 6.7 — Recurring mistakes
+### 7.7 — Recurring mistakes
 
-Directory: `phase-6/6-7-mistakes/`
+Directory: `phase-7/7-7-mistakes/`
 
 **Lab** `a-review`**:**
 
@@ -1219,11 +1363,11 @@ Directory: `phase-6/6-7-mistakes/`
 
 **If it fails:** keep the entry open, repeat its remediation drill, and retest it in a later session.
 
-### 6.8 — Mock interviews
+### 7.8 — Mock interviews
 
-Directory: `phase-6/6-8-mocks/`
+Directory: `phase-7/7-8-mocks/`
 
-**Lab** `a-mocks`**:** Full 45-minute mocks, each with one medium problem or two easy problems, plus follow-ups.
+**Lab** `a-mocks`**:** Full 45-minute mocks, each with one medium problem or two easy problems, plus follow-ups. At least one mock must include a concurrency follow-up or a small concurrent design question.
 
 - [ ] Complete at least four mocks.
 - [ ] Record the rubric score for each in the lab's `notes.md`.
@@ -1236,7 +1380,7 @@ Directory: `phase-6/6-8-mocks/`
 
 ### Program exit assessment
 
-Directory: `phase-6/exit/`
+Directory: `phase-7/exit/`
 
 Each line maps to the README's definition of success.
 
@@ -1244,11 +1388,12 @@ Each line maps to the README's definition of success.
 - [ ] Recognize patterns: score at least 10/12 on a fresh classification set, as in 3.7.
 - [ ] Choose data structures and justify them: score at least 8/10 on fresh scenarios, as in 2.9.
 - [ ] Analyze complexity: score at least 9/10 on a mixed complexity quiz.
-- [ ] Write idiomatic Go under interview conditions: pass 6.6 again.
+- [ ] Write idiomatic Go under interview conditions: pass 7.6 again.
+- [ ] Write correct concurrent Go: pass a short Phase 6-style exercise with `-race`.
 - [ ] Test and debug: fix an instructor-supplied faulty implementation, as in 1.7, within 20 minutes.
 - [ ] Explain reasoning: one solution's explanation meets the reasoning rubric.
-- [ ] Adapt a known approach: handle two follow-ups correctly, as in 6.5.
+- [ ] Adapt a known approach: handle two follow-ups correctly, as in 7.5.
 - [ ] Solve under time limits: pass one more mock at 11/14 or higher.
-- [ ] Retain what you learned: re-solve one lab from each of Phases 2 through 5 from an empty directory.
+- [ ] Retain what you learned: re-solve one lab from each of Phases 2 through 6 from an empty directory.
 
 The goal is not a memorized set of solutions. It is the ability to solve a problem you have never seen before.

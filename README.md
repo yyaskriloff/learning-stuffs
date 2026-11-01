@@ -41,7 +41,7 @@ Since I'm already an experienced developer, we won't teach programming from scra
 - **Agent writes tests; I write solutions:** When a lab is scaffolded, the instructor provides the full test suite. I implement until those tests pass.
 - **Tests are mandatory:** The instructor provides examples, edge cases, and randomized or property-based checks when useful. I make them pass without rewriting the suite to hide bugs.
 - **Complexity must be justified:** Explain why a solution has a particular time and space complexity.
-- **Go is part of the curriculum:** Learn slices, maps, pointers, structs, interfaces, and other relevant language features through actual problems.
+- **Go is part of the curriculum:** Learn slices, maps, pointers, structs, interfaces, concurrency, and other relevant language features through actual problems.
 - **Mistakes are diagnostic:** Identify whether the difficulty comes from the algorithm, Go, debugging, or reasoning, and adjust the exercises accordingly.
 
 I can ask for explanations at any time. After an explanation, however, I must demonstrate that I can apply what I learned.
@@ -50,7 +50,7 @@ I can ask for explanations at any time. After an explanation, however, I must de
 
 ## 2. The Curriculum
 
-The program progresses through six stages. Each stage builds on the previous one. Advancement depends on demonstrated competence, not merely finishing the material.
+The program progresses through seven stages. Each stage builds on the previous one. Advancement depends on demonstrated competence, not merely finishing the material.
 
 ### Stage 1: Foundations and Go Fluency
 
@@ -114,7 +114,20 @@ Topics:
 
 **Milestone:** Break down problems that initially seem too complicated to solve directly.
 
-### Stage 6: Interview Simulation
+### Stage 6: Go Concurrency
+
+Topics:
+
+- Goroutines and `sync.WaitGroup`
+- Channels, closing, and ownership
+- `select`, timeouts, and non-blocking communication
+- Mutexes and the race detector
+- `context.Context` for cancellation
+- Pipelines, worker pools, and common concurrent interview designs
+
+**Milestone:** Write race-free concurrent Go, shut down cleanly, and explain ownership and synchronization choices.
+
+### Stage 7: Interview Simulation
 
 Topics:
 
@@ -122,7 +135,7 @@ Topics:
 - Verbal problem-solving
 - Go implementation without excessive references
 - Complexity analysis and edge cases
-- Follow-up questions and alternative solutions
+- Follow-up questions and alternative solutions, including concurrency
 - Review of recurring mistakes
 
 **Milestone:** Consistently solve representative problems independently under interview conditions.
@@ -246,13 +259,24 @@ Learn:
 - Graph representations
 - Memory allocation considerations
 
+### As Concurrency Becomes Relevant
+
+Learn:
+
+- Goroutines and WaitGroups
+- Channels and `select`
+- Mutexes versus ownership-based designs
+- The race detector
+- Context cancellation and deadlines
+- Pipelines and worker pools
+
 ### Throughout the Program
 
 Practice:
 
 - Making table-driven and property tests pass
 - Reading benchmarks when useful
-- Race-free code where relevant
+- Race-free concurrent code where relevant (`go test -race`)
 - Idiomatic error handling
 - Readable implementations
 
@@ -336,6 +360,7 @@ By the end of the program, I should be able to:
 - Choose appropriate data structures and justify the choice.
 - Analyze time and space complexity accurately.
 - Write clean, idiomatic Go under interview conditions.
+- Write correct concurrent Go and explain races, ownership, and cancellation.
 - Reason about edge cases and debug incorrect solutions against failing tests.
 - Explain my reasoning clearly to an interviewer.
 - Adapt a known approach to a new problem.
