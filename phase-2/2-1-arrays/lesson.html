@@ -37,6 +37,10 @@ input,select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid 
 .viz{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:860px){.viz{grid-template-columns:minmax(0,1fr)}}
 .stage{background:#06352e;border-radius:16px;padding:18px}
+.prob{background:var(--lime);color:var(--g);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.prob h3{margin:0 0 4px;font-size:19px}
+.prob p{margin:4px 0;color:var(--g)}
+.prob .ex{font:600 14px "JetBrains Mono",monospace;overflow-wrap:anywhere}
 .inputs{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
 .inputs label{display:grid;gap:4px;font-size:14px;color:#cfe3dc}
 .inputs input{background:#0a2a25;color:#fff;border-color:#2f7a6c;width:min(220px,100%)}
@@ -105,16 +109,17 @@ input[type=range]{width:min(420px,100%);accent-color:var(--g)}
 <section id="hero" class="band">
 <div class="wrap">
 <h1>Arrays: walking with indexes</h1>
-<p>Most array interview problems come down to moving one or two integer indexes through a slice and deciding what to do at each step. Pick a technique, edit the input, and step through it.</p>
+<p>Most array interview problems come down to moving one or two integer indexes through a slice and deciding what to do at each step. Below are three small practice problems, each solved with a different way of moving indexes. Pick one, read its goal, then press Step to watch the indexes move. Edit the input to try your own cases.</p>
 
 <div class="tabs" role="group" aria-label="Technique">
-  <button id="t-rev" data-m="rev" aria-pressed="true">Opposite ends</button>
-  <button id="t-keep" data-m="keep" aria-pressed="false">Read and write index</button>
-  <button id="t-inter" data-m="inter" aria-pressed="false">Two slices, two indexes</button>
+  <button id="t-rev" data-m="rev" aria-pressed="true">1. Reverse (opposite ends)</button>
+  <button id="t-keep" data-m="keep" aria-pressed="false">2. Filter in place (read/write)</button>
+  <button id="t-inter" data-m="inter" aria-pressed="false">3. Interleave (two slices)</button>
 </div>
 
 <div class="viz">
   <div class="stage">
+    <div class="prob" id="prob"></div>
     <div class="inputs" id="inputs"></div>
     <div id="rows"></div>
     <div class="note" id="note"></div>
@@ -222,6 +227,10 @@ const $ = id => document.getElementById(id);
 // ---------- techniques ----------
 const M = {
   rev: {
+    title: 'Goal: reverse a slice in place',
+    goal: 'Flip the order of the elements without making a second slice.',
+    ex: '[4 7 1 9 2]  →  [2 9 1 7 4]',
+    why: 'The first and last elements trade places, then the second and second-to-last, and so on toward the middle. One index starts at each end and they walk toward each other until they meet.',
     code: `func Reverse(a []int) {
 	l, r := 0, len(a)-1
 	for l < r {
@@ -248,6 +257,10 @@ const M = {
     }
   },
   keep: {
+    title: 'Goal: keep only the values ≥ k, in place',
+    goal: 'Filter the slice without allocating a new one: move every value ≥ k to the front, keep their order, and return how many there are.',
+    ex: 'a = [3 8 5 1 9 6], k = 5  →  returns 4, front is [8 5 9 6]',
+    why: 'r reads every element once. w marks the next free spot in the "kept" area at the front. A value worth keeping gets copied to a[w] and w moves up; anything else is skipped.',
     code: `// KeepAtLeast keeps values >= k at the front of a,
 // in order, and returns how many were kept.
 func KeepAtLeast(a []int, k int) int {
@@ -280,6 +293,10 @@ func KeepAtLeast(a []int, k int) int {
     }
   },
   inter: {
+    title: 'Goal: interleave two slices',
+    goal: 'Build a new slice that alternates one element from a, one from b. When one slice runs out, add the rest of the other.',
+    ex: 'a = [1 2 3], b = [7 8 9 10 11]  →  [1 7 2 8 3 9 10 11]',
+    why: 'There are two inputs, so there are two indexes: i walks a and j walks b. The loop runs only while both have elements left. After it, whichever slice still has elements gets appended as-is.',
     code: `// Interleave alternates a and b, then appends leftovers.
 // It allocates a new slice and does not modify a or b.
 func Interleave(a, b []int) []int {
@@ -335,6 +352,7 @@ function renderInputs() {
   $('ex').onclick = () => { m.inputs.forEach(f => delete st.vals[st.mode + f.id]); renderInputs(); build(0); };
   $('code').innerHTML = m.code.split('\n').map((l, i) => `<span class="ln" data-i="${i}">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;') || ' '}</span>`).join('');
   $('inv').textContent = m.inv;
+  $('prob').innerHTML = `<h3>${m.title}</h3><p>${m.goal}</p><p class="ex">Example: ${m.ex}</p><p><b>How:</b> ${m.why}</p>`;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === st.mode));
 }
 
