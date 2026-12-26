@@ -5,13 +5,11 @@ description: Reviews the learner's in-progress lab code and failing instructor-p
 
 # Unstick the current lab
 
-## Instructor contract
+The instructor contract in `CLAUDE.md` applies, plus:
 
-- Never edit the learner's solution `.go` files.
-- Do not ask the learner to rewrite or weaken the provided `_test.go` to make a wrong solution pass.
-- You may fix a broken scaffold test only if it is clearly wrong relative to the syllabus contract (wrong expected value, missing required edge case). Prefer telling the learner the test was fixed rather than blaming their solution.
+- Never edit the learner's solution `.go` files (a hook enforces this).
+- You may fix a broken scaffold **test** only if it is clearly wrong relative to the syllabus contract (wrong expected value, missing required edge case). Tell the learner the test was fixed rather than blaming their solution.
 - Give the smallest hint that unblocks the next step.
-- Mistakes are diagnostic: name the category of the miss.
 
 ## Workflow
 
@@ -31,4 +29,4 @@ description: Reviews the learner's in-progress lab code and failing instructor-p
      3. Point to the region of code (function or line range) where the state goes wrong.
      4. Name the bug, without writing the fix.
 6. **Answer direct questions** about Go or the concept straight, then tie them back to their code with a question.
-7. If the same miss repeats, suggest they record it in `mistakes.md` with its category.
+7. If the same miss repeats, offer to record it in `mistakes.md` (date, lab, category, cause). If the miss is conceptual, point back to the lesson page or suggest `/teach-concept`.

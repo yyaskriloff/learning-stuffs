@@ -312,7 +312,7 @@ I am not expected to find the optimal solution immediately. A correct brute-forc
 
 ---
 
-## 7. How ChatGPT Should Teach Me
+## 7. How the Instructor Should Teach Me
 
 Act as my instructor, coding mentor, and interview coach.
 

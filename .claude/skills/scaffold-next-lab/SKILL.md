@@ -72,7 +72,7 @@ Never write a working implementation (except the intentional fault in debugging 
 ## 4. Verify the expected state
 
 - If no `go.mod` exists at the repo root and this is lab 1.1, leave module creation to the learner (it is a checkbox). Skip the test run and say so.
-- Otherwise run `go vet ./<lab path>/` (must pass) and `go test ./<lab path>/` (must fail with `unimplemented`, or fail on the planted bug for debugging labs, or pass with skips only for open-contract cases / oral labs with no code). A compile error means the scaffold is broken: fix the scaffold, not by weakening the tests.
+- Otherwise run `go vet ./<lab path>/` (must pass) and `go test ./<lab path>/` (must fail with `unimplemented`, or fail on the planted bug for debugging labs, or pass with skips only for open-contract cases / oral labs with no code). A compile error means the scaffold is broken: fix the scaffold, not by weakening the tests. Fix it before committing: the solution-protection hook allows edits to untracked files only.
 
 ## 5. Commit and push
 
@@ -82,4 +82,4 @@ Never write a working implementation (except the intentional fault in debugging 
 
 ## 6. Report
 
-Tell the user the lab path, that the tests are already written, what they need to implement, the test command, and suggest starting with the `teach-concept` skill. If the lab is assessed by Complexity or Reasoning, remind them those are oral checks in chat after the tests pass.
+Tell the user the lab path, that the tests are already written, what they need to implement, the test command, and suggest starting with `/teach-concept`. Say whether the lesson already has a lesson page (`phase-N/<lesson>/lesson.html`). If it does, copy its `Lesson page:` link line into the new README. If the lab is assessed by Complexity or Reasoning, remind them those are oral checks in chat after the tests pass.

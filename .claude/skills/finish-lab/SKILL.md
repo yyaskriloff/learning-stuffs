@@ -12,7 +12,7 @@ disable-model-invocation: true
 - Confirm the lab's `_test.go` is the instructor suite (complete cases for required edge cases). If required edge cases are missing from the suite, **add them yourself** before grading; do not ask the learner to write them.
 - If the learner documented an open contract and matching cases are still `t.Skip`, **complete those tests** to match the documented contract, then re-run.
 - Run `go vet ./<lab path>/` and `go test ./<lab path>/ -v -count=1`. Also run `-race` if the lab uses goroutines.
-- If anything fails, or a test is still skipped for an undocumented contract, stop. Report the failure and switch to the `unstick-lab` workflow. Do not commit.
+- If anything fails, or a test is still skipped for an undocumented contract, stop. Report the failure and switch to the `/unstick-lab` workflow. Do not commit.
 - Do not treat "learner didn't write tests" as a failure. The learner's deliverable is the implementation (and oral Complexity/Reasoning answers when the lab requires them). Do not require or create a `notes.md`.
 
 ## 2. Review the solution
@@ -41,4 +41,4 @@ In `SYLLABUS.md`, change `- [ ]` to `- [x]` only for this lab's boxes whose crit
 
 ## 5. Next step
 
-Say which boxes remain open, if any. If the lab is fully checked, suggest the `scaffold-next-lab` skill.
+Say which boxes remain open, if any. If the lab is fully checked, suggest `/scaffold-next-lab`. If the next lab starts a new lesson, mention that `/teach-concept` will build its lesson page.
