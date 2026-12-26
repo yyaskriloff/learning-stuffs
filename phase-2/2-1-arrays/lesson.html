@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.1 Arrays lesson</title>
+<meta name="claude:search" content="An interactive lesson on walking arrays with indexes in Go: opposite-end pointers, a read index and a write index, and two indexes over two slices. Step through animated examples on your own inputs, answer predict-the-next-step drills, and see why append can share a backing array. Looks like a stepping algorithm visualizer with highlighted Go code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1513);--ink:light-dark(#10201c,#e8efe9);--mute:light-dark(#4d5f5a,#9fb3ad);--line:light-dark(#d5e0dc,#26352f);--card:light-dark(#f3f7f5,#15201c);--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--kept:light-dark(#d9f0b8,#2f4a1c);--done:light-dark(#e3ebe8,#1d2a26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}
+h3{font-size:18px;margin:1.2em 0 .3em}
+p{max-width:68ch;margin:.5em 0}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+code{overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+a{color:inherit}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+
+/* hero */
+#hero{background:var(--g);color:#fff}
+#hero p{color:#d7e8e2}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.tabs button{background:transparent;color:#fff;border-color:#2f7a6c}
+.tabs button[aria-pressed=true]{background:var(--lime);color:var(--g);border-color:var(--lime);font-weight:600}
+.viz{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.viz{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#06352e;border-radius:16px;padding:18px}
+.inputs{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.inputs label{display:grid;gap:4px;font-size:14px;color:#cfe3dc}
+.inputs input{background:#0a2a25;color:#fff;border-color:#2f7a6c;width:min(220px,100%)}
+.inputs input.k{width:80px}
+.row{margin:10px 0 4px}
+.rowname{font:600 13px "JetBrains Mono",monospace;color:#a9cfc4;margin-bottom:4px}
+.cells{display:flex;flex-wrap:wrap;gap:6px}
+.cell{width:46px;text-align:center}
+.box{height:46px;border-radius:9px;display:grid;place-items:center;font:600 18px "JetBrains Mono",monospace;background:#0f4a40;color:#fff;border:2px solid transparent;transition:background .2s}
+.box.done{background:#1e5c51;color:#9fc7bc}
+.box.kept{background:var(--lime);color:var(--g)}
+.box.hot{border-color:var(--coral)}
+.idx{font:12px "JetBrains Mono",monospace;color:#8fb8ad;margin-top:2px}
+.ptr{font:600 13px "JetBrains Mono",monospace;color:var(--coral);min-height:18px}
+.empty{color:#a9cfc4;font-style:italic;padding:10px 0}
+.note{margin-top:14px;padding:12px 14px;background:#0a2a25;border-radius:10px;color:#fff;min-height:3.2em}
+.inv{margin-top:8px;font-size:14px;color:var(--lime)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.ctrl button{background:var(--lime);color:var(--g);border:0;font-weight:600}
+.ctrl button:disabled{opacity:.45;cursor:default}
+.ctrl span{color:#cfe3dc;font-size:14px}
+.code{background:#06352e;border-radius:16px;padding:14px 0;position:relative}
+.code pre{margin:0;color:#d7e8e2}
+.code .ln{display:block;padding:0 16px;white-space:pre}
+.code .ln.on{background:#1a6a5c;color:#fff;box-shadow:inset 4px 0 var(--coral)}
+.copy{position:absolute;top:8px;right:8px;min-height:36px;padding:0 12px;background:#0a2a25;color:#fff;border-color:#2f7a6c;font-size:14px}
+.hint{font-size:14px;color:#a9cfc4;margin-top:10px}
+
+/* lower sections */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
+.tile{background:var(--card);border-radius:14px;padding:18px}
+.tile h3{margin-top:0}
+.drills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.q{background:var(--card);border-radius:14px;padding:18px}
+.q pre{background:var(--bg);border-radius:8px;padding:10px;margin:8px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button{text-align:left;justify-content:flex-start;height:auto;padding:10px 14px;font-family:"JetBrains Mono",monospace;font-size:15px}
+.opts button.right{background:var(--kept);border-color:transparent}
+.opts button.wrong{border-color:var(--coral);color:var(--coral)}
+.why{margin-top:10px;font-size:15px}
+.score{font-weight:600;font-size:20px}
+.alias{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.alias{grid-template-columns:minmax(0,1fr)}}
+.mem{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.mem .box{background:var(--done);color:var(--ink);width:46px}
+.mem .box.cap{background:transparent;border:2px dashed var(--line);color:var(--mute)}
+.mem .box.chg{background:var(--coral);color:#fff}
+.lbl{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin-top:12px}
+.verdict{font-size:20px;font-weight:600;margin-top:14px}
+.bars{display:grid;gap:14px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:12px;align-items:center}
+@media(max-width:520px){.bar{grid-template-columns:minmax(0,1fr)}}
+.track{background:var(--card);border-radius:8px;height:34px;position:relative;overflow:hidden}
+.fill{height:100%;border-radius:8px;background:var(--g);min-width:3px}
+.fill.slow{background:var(--coral)}
+.where li{margin:6px 0}
+.chat{background:var(--g);color:#fff}
+.chat ol{max-width:72ch;padding-left:1.3em}.chat li{margin:10px 0}
+.chat p{color:#d7e8e2}
+input[type=range]{width:min(420px,100%);accent-color:var(--g)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="hero" class="band">
+<div class="wrap">
+<h1>Arrays: walking with indexes</h1>
+<p>Most array interview problems come down to moving one or two integer indexes through a slice and deciding what to do at each step. Pick a technique, edit the input, and step through it.</p>
+
+<div class="tabs" role="group" aria-label="Technique">
+  <button id="t-rev" data-m="rev" aria-pressed="true">Opposite ends</button>
+  <button id="t-keep" data-m="keep" aria-pressed="false">Read and write index</button>
+  <button id="t-inter" data-m="inter" aria-pressed="false">Two slices, two indexes</button>
+</div>
+
+<div class="viz">
+  <div class="stage">
+    <div class="inputs" id="inputs"></div>
+    <div id="rows"></div>
+    <div class="note" id="note"></div>
+    <div class="inv" id="inv"></div>
+    <div class="ctrl">
+      <button id="back" aria-label="Previous step">← Back</button>
+      <button id="step" aria-label="Next step">Step →</button>
+      <button id="reset">Reset</button>
+      <span id="count"></span>
+    </div>
+  </div>
+  <div>
+    <div class="code"><button class="copy" id="copy">Copy</button><pre id="code"></pre></div>
+    <p class="hint">Keys: ← and → step when focus isn't in a text box. Type numbers separated by commas or spaces (up to 12). Leave a box empty to try an empty slice.</p>
+  </div>
+</div>
+<p class="hint">These are practice problems, not the lab problems. The lab asks you to adapt these mechanics.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>The idea in brief</h2>
+<div class="cols">
+  <div class="tile">
+    <h3>Why indexes, not new slices</h3>
+    <p>Interviewers love array problems because the naive answer (build new slices, or delete elements by shifting) is easy, while the good answer uses one pass and O(1) extra space. The trick is to let an integer index carry the meaning: "everything left of <code>w</code> is the answer so far".</p>
+  </div>
+  <div class="tile">
+    <h3>Three shapes to recognise</h3>
+    <p><b>Opposite ends:</b> <code>l</code> starts left, <code>r</code> starts right, and they move toward each other. <b>Read/write:</b> <code>r</code> visits every element and <code>w</code> marks where the next kept value goes, so <code>w ≤ r</code> always. <b>Two inputs:</b> one index per slice, then handle whatever is left over when one runs out.</p>
+  </div>
+  <div class="tile">
+    <h3>The Go part: slices are views</h3>
+    <p>A slice is a pointer to a backing array plus <code>len</code> and <code>cap</code>. Writing <code>a[i] = x</code> inside a function changes the caller's data, and <code>append</code> may write into the same backing array. So every array function needs a stated contract: <i>does it modify its input?</i></p>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Predict, then check</h2>
+<p>Answer before you click. Wrong answers show the reason, so they're useful too. <span class="score" id="score"></span></p>
+<div class="drills" id="drills"></div>
+<p><button id="redo">Clear my answers</button></p>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Copy or share? <code>append</code> and capacity</h2>
+<div class="alias">
+  <div>
+    <p>A function that promises <i>not</i> to modify its input can still break that promise through <code>append</code>. Change the capacity of <code>a</code> and watch whether writing to <code>b</code> changes <code>a</code>.</p>
+    <p><label for="cap">Capacity of <code>a</code>: </label>
+    <select id="cap"><option value="3">3 (full)</option><option value="4">4</option><option value="6" selected>6 (room to grow)</option></select></p>
+    <pre class="tile" id="acode"></pre>
+  </div>
+  <div id="amem"></div>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>One pass vs. shifting</h2>
+<p>Deleting unwanted values one at a time by shifting everything after them left costs up to n(n−1)/2 moves. A read/write pass touches each element once. Drag n to see the gap.</p>
+<p><label for="n">n = <b id="nv"></b></label><br><input type="range" id="n" min="1" max="100" value="40"></p>
+<div class="bars" id="bars"></div>
+<p class="hint">Worst case: every element is removed, so each delete shifts the whole remaining tail. Both approaches use O(1) extra space.</p>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Where this shows up next</h2>
+<ul class="where">
+  <li><b>2.1 lab <code>a-array-problems</code>:</b> all four problems use one of the three shapes above. Working out which one fits each problem, and what to compare at each step, is your job.</li>
+  <li><b>2.6 linked-list patterns:</b> merging two sorted lists uses the two-inputs shape on nodes.</li>
+  <li><b>3.1 two pointers</b> and <b>3.2 sliding window:</b> the opposite-ends and read/write shapes become named patterns.</li>
+  <li><b>3.5 merge sort:</b> its merge step is the two-inputs shape.</li>
+</ul>
+</div>
+</section>
+
+<section class="band chat">
+<div class="wrap">
+<h2>Bring these to chat</h2>
+<p>When you're done here, go back to the chat. I'll ask these one at a time. Have an answer, and a reason, ready for each.</p>
+<ol>
+  <li>In the read/write technique, what is true about <code>a[0:w]</code> after every step? Why does that make the final answer correct?</li>
+  <li>Why does an opposite-ends loop always terminate? What about a read/write loop?</li>
+  <li>When two input slices have unequal lengths, what has to happen after the shorter one runs out?</li>
+  <li>For each of the four lab functions: which shape fits, does it modify its input, and what are its time and extra space?</li>
+  <li>Pick one required edge case (empty, all duplicates, all zeroes, negatives, unequal lengths). What does your planned approach do with it?</li>
+</ol>
+</div>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+
+// ---------- techniques ----------
+const M = {
+  rev: {
+    code: `func Reverse(a []int) {
+	l, r := 0, len(a)-1
+	for l < r {
+		a[l], a[r] = a[r], a[l]
+		l++
+		r--
+	}
+}`,
+    inputs: [{id: 'in-a', label: 'a', def: '4, 7, 1, 9, 2'}],
+    inv: 'Invariant: everything outside a[l..r] is already in its final place.',
+    run([a]) {
+      const S = [], n = a.length; let l = 0, r = n - 1;
+      const push = (line, note) => S.push({rows: [{name: 'a', v: [...a], cls: i => (i < l || i > r) ? 'done' : '', hot: [l, r], ptr: {[l]: ['l'], [r]: ['r']}}], line, note});
+      push(1, `Start: l = 0, r = ${r}.` + (n ? '' : ' Empty slice, so r = -1.'));
+      while (true) {
+        if (!(l < r)) { push(2, `l < r is false (l = ${l}, r = ${r}), so stop. ${n < 2 ? 'Nothing to swap.' : 'The middle (if any) stays put.'}`); break; }
+        push(2, `l < r (${l} < ${r}), so keep going.`);
+        [a[l], a[r]] = [a[r], a[l]];
+        push(3, `Swap a[${l}] and a[${r}].`);
+        l++; r--;
+        push(4, `Move both inward: l = ${l}, r = ${r}.`);
+      }
+      return S;
+    }
+  },
+  keep: {
+    code: `// KeepAtLeast keeps values >= k at the front of a,
+// in order, and returns how many were kept.
+func KeepAtLeast(a []int, k int) int {
+	w := 0
+	for r := 0; r < len(a); r++ {
+		if a[r] >= k {
+			a[w] = a[r]
+			w++
+		}
+	}
+	return w
+}`,
+    inputs: [{id: 'in-a', label: 'a', def: '3, 8, 5, 1, 9, 6'}, {id: 'in-k', label: 'k', def: '5', k: true}],
+    inv: 'Invariant: a[0:w] holds exactly the kept values seen so far, in their original order. Always w ≤ r.',
+    run([a], k) {
+      const S = [], n = a.length; let w = 0, r = 0;
+      const push = (line, note) => S.push({rows: [{name: 'a', v: [...a], cls: i => i < w ? 'kept' : '', hot: [r], ptr: ptrs({w, r}, n)}], line, note});
+      push(3, `Start: w = 0. Nothing kept yet.`);
+      for (r = 0; r < n; r++) {
+        push(4, `r = ${r}: read a[${r}] = ${a[r]}.`);
+        if (a[r] >= k) {
+          a[w] = a[r];
+          push(6, `${a[w]} ≥ ${k}: write it to a[${w}].`);
+          w++;
+          push(7, `w moves to ${w}.`);
+        } else push(5, `${a[r]} < ${k}: skip it. w stays at ${w}.`);
+      }
+      push(10, `Done: return ${w}. Only a[0:${w}] matters; ${!n ? 'the slice was empty, so the loop never ran.' : n - w ? `a[${w}:] is leftover junk.` : 'every value was kept.'}`);
+      return S;
+    }
+  },
+  inter: {
+    code: `// Interleave alternates a and b, then appends leftovers.
+// It allocates a new slice and does not modify a or b.
+func Interleave(a, b []int) []int {
+	out := make([]int, 0, len(a)+len(b))
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		out = append(out, a[i], b[j])
+		i++
+		j++
+	}
+	out = append(out, a[i:]...)
+	out = append(out, b[j:]...)
+	return out
+}`,
+    inputs: [{id: 'in-a', label: 'a', def: '1, 2, 3'}, {id: 'in-b', label: 'b', def: '7, 8, 9, 10, 11'}],
+    inv: 'Invariant: out holds a[0:i] and b[0:j], alternating. Neither input is written to.',
+    run([a, b]) {
+      const S = []; let i = 0, j = 0; const out = [];
+      const push = (line, note) => S.push({rows: [
+        {name: 'a', v: a, cls: x => x < i ? 'done' : '', hot: [i], ptr: ptrs({i}, a.length)},
+        {name: 'b', v: b, cls: x => x < j ? 'done' : '', hot: [j], ptr: ptrs({j}, b.length)},
+        {name: 'out', v: [...out], cls: () => 'kept', hot: [], ptr: {}}], line, note});
+      push(4, `Start: out is empty with room for ${a.length + b.length}. i = 0, j = 0.`);
+      while (true) {
+        if (!(i < a.length && j < b.length)) { push(5, `One slice is used up (i = ${i} of ${a.length}, j = ${j} of ${b.length}), so leave the loop.`); break; }
+        out.push(a[i], b[j]);
+        push(6, `Append a[${i}] = ${a[i]} and b[${j}] = ${b[j]}.`);
+        i++; j++;
+        push(7, `Advance both: i = ${i}, j = ${j}.`);
+      }
+      const la = a.slice(i); out.push(...la);
+      push(10, la.length ? `a still has ${la.length} left: append a[${i}:].` : `a[${i}:] is empty, so this appends nothing.`);
+      const lb = b.slice(j); out.push(...lb);
+      push(11, lb.length ? `b still has ${lb.length} left: append b[${j}:].` : `b[${j}:] is empty, so this appends nothing.`);
+      push(12, `Return out, length ${out.length}. a and b are unchanged.`);
+      return S;
+    }
+  }
+};
+function ptrs(o, n) { const p = {}; for (const [k, v] of Object.entries(o)) { const at = Math.min(v, n); (p[at] ||= []).push(k); } return p; }
+const parse = s => s.split(/[\s,]+/).filter(Boolean).map(Number).filter(Number.isFinite).map(Math.trunc).slice(0, 12);
+
+// ---------- state ----------
+let st = {mode: 'rev', step: 0, vals: {}, picks: {}, cap: '6', n: 40};
+let steps = [];
+
+function val(id, def) { return st.vals[st.mode + id] ?? def; }
+
+function renderInputs() {
+  const m = M[st.mode];
+  $('inputs').innerHTML = m.inputs.map(f => `<label for="${f.id}">${f.label}<input id="${f.id}" class="${f.k ? 'k' : ''}" inputmode="${f.k ? 'numeric' : 'text'}" autocomplete="off"></label>`).join('') + `<button id="ex" style="background:transparent;color:#fff;border-color:#2f7a6c">Example</button>`;
+  m.inputs.forEach(f => { const e = $(f.id); e.value = val(f.id, f.def); e.addEventListener('input', () => { st.vals[st.mode + f.id] = e.value; build(0); }); });
+  $('ex').onclick = () => { m.inputs.forEach(f => delete st.vals[st.mode + f.id]); renderInputs(); build(0); };
+  $('code').innerHTML = m.code.split('\n').map((l, i) => `<span class="ln" data-i="${i}">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;') || ' '}</span>`).join('');
+  $('inv').textContent = m.inv;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === st.mode));
+}
+
+function build(step) {
+  const m = M[st.mode];
+  const arrs = m.inputs.filter(f => !f.k).map(f => parse(val(f.id, f.def)));
+  const kf = m.inputs.find(f => f.k);
+  const k = kf ? (parse(val(kf.id, kf.def))[0] ?? 0) : 0;
+  steps = m.run(arrs, k);
+  st.step = Math.max(0, Math.min(step, steps.length - 1));
+  draw();
+}
+
+function draw() {
+  const s = steps[st.step];
+  $('rows').innerHTML = s.rows.map(r => `<div class="row"><div class="rowname">${r.name} (len ${r.v.length})</div>` +
+    (r.v.length ? `<div class="cells">${r.v.map((x, i) => `<div class="cell"><div class="box ${r.cls(i)} ${r.hot.includes(i) ? 'hot' : ''}">${x}</div><div class="idx">${i}</div><div class="ptr">${(r.ptr[i] || []).join(' ')}</div></div>`).join('')}${r.ptr[r.v.length] ? `<div class="cell"><div class="box" style="background:transparent;border:2px dashed #2f7a6c"></div><div class="idx">${r.v.length}</div><div class="ptr">${r.ptr[r.v.length].join(' ')}</div></div>` : ''}</div>`
+      : `<div class="empty">empty slice</div>`) + `</div>`).join('');
+  $('note').textContent = s.note;
+  document.querySelectorAll('#code .ln').forEach(l => l.classList.toggle('on', +l.dataset.i === s.line));
+  $('count').textContent = `Step ${st.step + 1} of ${steps.length}`;
+  $('back').disabled = st.step === 0;
+  $('step').disabled = st.step === steps.length - 1;
+  save();
+}
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { st.mode = b.dataset.m; renderInputs(); build(0); });
+$('step').onclick = () => { st.step++; draw(); };
+$('back').onclick = () => { st.step--; draw(); };
+$('reset').onclick = () => build(0);
+addEventListener('keydown', e => {
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  if (e.key === 'ArrowRight' && st.step < steps.length - 1) { st.step++; draw(); }
+  if (e.key === 'ArrowLeft' && st.step > 0) { st.step--; draw(); }
+});
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(M[st.mode].code); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Select and copy'; } setTimeout(() => $('copy').textContent = 'Copy', 1500); };
+
+// ---------- drills ----------
+const D = [
+  {q: 'Reverse runs on a slice of length 5. How many swaps happen?', code: 'Reverse([]int{4, 7, 1, 9, 2})', o: ['2', '3', '4', '5'], a: 0, why: 'Swaps at (0,4) and (1,3). Then l = r = 2 and l < r is false. The middle never moves. In general ⌊n/2⌋ swaps.'},
+  {q: 'Same function, empty slice. What happens?', code: 'Reverse([]int{})', o: ['Panics: index out of range', 'Loop runs 0 times, nothing happens', 'Loop runs once'], a: 1, why: 'r starts at -1, so l < r is 0 < -1, which is false. The loop body never runs, so nothing is ever indexed. Always ask what an empty input does to your starting indexes.'},
+  {q: 'KeepAtLeast(a, 5) returns 3. What does the whole slice look like afterwards?', code: 'a := []int{3, 8, 5, 1, 9}\nn := KeepAtLeast(a, 5)', o: ['[8 5 9]', '[8 5 9 1 9]', '[8 5 9 0 0]', '[3 8 5 1 9]'], a: 1, why: 'Writes only touch a[0:w]. The slice keeps its length, and a[3:] still holds whatever was there. That\'s why such functions return a logical length: the caller should only look at a[:n].'},
+  {q: 'In a read/write pass, can w ever be greater than r?', o: ['Yes, when many values are kept', 'No: w advances at most once per step of r', 'Only on the last step'], a: 1, why: 'Each iteration moves r forward by exactly 1 and w by 0 or 1. So w ≤ r always, which is why writing a[w] never overwrites a value we have not read yet.'},
+  {q: 'Interleave with unequal lengths. What is returned?', code: 'Interleave([]int{1, 2}, []int{7, 8, 9, 10})', o: ['[1 7 2 8]', '[1 7 2 8 9 10]', '[1 2 7 8 9 10]', 'Panics'], a: 1, why: 'The loop stops when i hits len(a) = 2. Then b[2:] = [9 10] is appended. Forgetting the leftovers is the classic two-input bug. "Unequal lengths" is an edge case for exactly this reason.'},
+  {q: 'Which of these functions modifies its caller\'s slice?', o: ['Reverse and KeepAtLeast', 'Only Reverse', 'Interleave', 'None: Go passes slices by value'], a: 0, why: 'The slice header is copied, but it still points at the same backing array. Reverse and KeepAtLeast assign a[i] = …, which the caller sees. Interleave only reads a and b and writes to its own new slice.'},
+  {q: 'Both a and b have length 3. What does this print?', code: 'a := make([]int, 3, 6)\nb := append(a, 7)\nb[0] = 9\nfmt.Println(a[0])', o: ['0', '9', '7', 'Compile error'], a: 1, why: 'cap(a) is 6, so append writes 7 into a\'s backing array and b shares it. b[0] = 9 writes to that shared array. Try capacity 3 in the "Copy or share?" section to see the other outcome.'},
+  {q: 'What is the time and extra space of KeepAtLeast?', o: ['O(n) time, O(n) space', 'O(n) time, O(1) space', 'O(n²) time, O(1) space', 'O(n log n) time, O(1) space'], a: 1, why: 'r visits each of the n elements once, with constant work per visit. The only extra memory is two ints (w, r), no matter how big a is. It works in place.'}
+];
+function renderDrills() {
+  $('drills').innerHTML = D.map((d, n) => {
+    const p = st.picks[n];
+    return `<div class="q"><b>${n + 1}. ${d.q}</b>${d.code ? `<pre>${d.code.replace(/</g, '&lt;')}</pre>` : ''}<div class="opts">${d.o.map((o, i) =>
+      `<button data-q="${n}" data-o="${i}" class="${p == null ? '' : i === d.a ? 'right' : i === p ? 'wrong' : ''}" ${p != null ? 'aria-disabled="true"' : ''}>${o}</button>`).join('')}</div>${p != null ? `<div class="why">${p === d.a ? '✓ Right. ' : '✗ Not quite. '}${d.why}</div>` : ''}</div>`;
+  }).join('');
+  const done = Object.keys(st.picks).length, right = D.filter((d, n) => st.picks[n] === d.a).length;
+  $('score').textContent = done ? `${right} / ${done} right so far` : '';
+}
+$('drills').addEventListener('click', e => {
+  const b = e.target.closest('button[data-q]'); if (!b) return;
+  const n = +b.dataset.q; if (st.picks[n] != null) return;
+  st.picks[n] = +b.dataset.o; renderDrills(); save();
+});
+$('redo').onclick = () => { st.picks = {}; renderDrills(); save(); };
+
+// ---------- aliasing ----------
+function renderAlias() {
+  const cap = +st.cap, shared = cap > 3;
+  $('cap').value = st.cap;
+  $('acode').textContent = `a := make([]int, 3, ${cap})  // [0 0 0]\nb := append(a, 7)\nb[0] = 9\nfmt.Println(a[0])  // ${shared ? 9 : 0}`;
+  const cells = (v, len, cp, chg) => `<div class="mem">${Array.from({length: cp}, (_, i) => `<div class="box ${i >= len ? 'cap' : ''} ${chg.includes(i) ? 'chg' : ''}">${i < len ? v[i] : '·'}</div>`).join('')}</div>`;
+  $('amem').innerHTML = shared
+    ? `<div class="lbl">one backing array (cap ${cap})</div>${cells([9, 0, 0, 7], 4, cap, [0, 3])}
+       <p><code>a</code> sees indexes 0–2 and <code>b</code> sees 0–3 <b>of the same memory</b>. append had room, so it wrote 7 in place and returned a slice that shares the array.</p>
+       <div class="verdict" style="color:var(--coral)">a[0] is 9: a was changed through b</div>`
+    : `<div class="lbl">a's backing array (cap 3, full)</div>${cells([0, 0, 0], 3, 3, [])}
+       <div class="lbl">b: new array allocated by append</div>${cells([9, 0, 0, 7], 4, 6, [0, 3])}
+       <p>a had no room, so append copied into a fresh, larger array. Writes through <code>b</code> can't reach <code>a</code>.</p>
+       <div class="verdict" style="color:var(--g)">a[0] is still 0</div>`;
+  $('amem').innerHTML += `<p class="hint">Takeaway: if a function must not modify its input, don't append onto the input slice. Build the result in memory you allocated yourself.</p>`;
+}
+$('cap').onchange = () => { st.cap = $('cap').value; renderAlias(); save(); };
+
+// ---------- complexity ----------
+function renderBars() {
+  const n = Math.round(10 ** (st.n / 100 * 4)) ; // 1 .. 10,000 on a log slider
+  $('n').value = st.n; $('nv').textContent = n.toLocaleString();
+  const slow = n * (n - 1) / 2, fast = n, mx = Math.max(slow, fast, 1);
+  $('bars').innerHTML = [['Read/write pass', fast, ''], ['Delete by shifting', slow, 'slow']].map(([l, v, c]) =>
+    `<div class="bar"><div>${l} <small style="color:var(--mute)">${c ? 'O(n²)' : 'O(n)'}</small><br><b>${v.toLocaleString()}</b> ${c ? 'moves' : 'reads'}</div><div class="track"><div class="fill ${c}" style="width:${v / mx * 100}%"></div></div></div>`).join('');
+}
+$('n').oninput = () => { st.n = +$('n').value; renderBars(); save(); };
+
+// ---------- persistence across republish ----------
+function save() { window.claude?.hot?.snapshot?.(() => st); }
+function start(d) {
+  if (d && d.mode && M[d.mode]) st = {...st, ...d};
+  renderInputs(); build(st.step); renderDrills(); renderAlias(); renderBars();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

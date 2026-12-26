@@ -61,7 +61,7 @@ go test ./phase-1/...                 # a whole phase
 
 ## Lesson pages
 
-Each lesson gets one interactive browser page (a claude.ai artifact) built by `/teach-concept`. The source is `phase-N/<lesson>/lesson.html`. Each lab README in that lesson has a `Lesson page: <url>` line, and the slug in that URL is how the page is republished (`edit_version` / `publish_files` with that slug) rather than duplicated. Pages teach on **different** problems than the labs and never contain a lab's solution. The graded understanding check happens in chat.
+Each lesson gets one interactive browser page (a claude.ai artifact) built by `/teach-concept`. The source is `phase-N/<lesson>/lesson.html`. Each lab README in that lesson has a `Lesson page: <url> (slug `<uuid>`)` line, and that slug is how the page is republished (`edit_version` / `publish_files` with that slug) rather than duplicated. Pages teach on **different** problems than the labs and never contain a lab's solution. The graded understanding check happens in chat.
 
 ## Skills
 

@@ -1,5 +1,7 @@
 # 2.1 Arrays and slices — Lab `a-array-problems`
 
+Lesson page: https://claude.ai/artifact/J9KJBgw9H4LTBziJTzb3g2 (slug `8ad49536-8a3f-4afe-a9c7-dcda4ab79cff`)
+
 ## Task
 
 - [ ] Find the second-largest distinct number.

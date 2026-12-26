@@ -17,7 +17,7 @@ The instructor contract in `CLAUDE.md` applies: never show a solution to a lab p
 
 Check for `phase-N/<lesson>/lesson.html` and a `Lesson page:` line in the lab README.
 
-- **Page exists:** reuse it. If it lacks something this lab needs (a new lab in the same lesson), add a section, then republish with `edit_version` (small change) or `publish_files` (rewrite), using the slug from the README URL.
+- **Page exists:** reuse it. If it lacks something this lab needs (a new lab in the same lesson), add a section, then republish with `edit_version` (small change) or `publish_files` (rewrite), using the slug recorded on the README's `Lesson page:` line.
 - **No page:** build one (below). Before the first publish of a session, read the artifact guide's `pages` and `design` topics.
 
 ### What the page contains
@@ -36,7 +36,7 @@ Build it as one self-contained HTML file with plain JS and no libraries unless o
 ### Publishing
 
 - Write `phase-N/<lesson>/lesson.html`, then `publish_files` it (title like `2.1 Arrays lesson`, icon `book`).
-- Add `Lesson page: <url>` under the title of every lab README in that lesson.
+- Add ``Lesson page: <url> (slug `<uuid>`)`` under the title of every lab README in that lesson. The URL doesn't contain the slug, so record both.
 - Self-check before sending the link: step the visualizer on the default, an empty and a custom input, and grep the page for the lab's function names to confirm nothing solves them.
 - Commit `lesson.html` + README link lines only: `Add <n> lesson page`.
 
