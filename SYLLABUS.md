@@ -322,9 +322,9 @@ Directory: `phase-2/2-1-arrays/`
 **Lab** `a-array-problems`**:**
 
 - [ ] Find the second-largest distinct number.
-- [ ] Move zeroes to the end while preserving the order of nonzero values.
-- [ ] Merge two sorted slices.
-- [ ] Remove duplicates from a sorted slice in place, returning the valid logical length.
+- [x] Move zeroes to the end while preserving the order of nonzero values.
+- [x] Merge two sorted slices.
+- [x] Remove duplicates from a sorted slice in place, returning the valid logical length.
 
 **Contract:** decide what second-largest returns when fewer than two distinct values exist.
 
